@@ -1,0 +1,30 @@
+{
+  "checkpointed_fp32": {
+    "forward_check_passed": true,
+    "gradient_relative_error": 7.4976516653983e-07,
+    "loss_relative_error": 9.443157876687287e-07,
+    "max_logprob_error": 1.1920928955078125e-07,
+    "trainable_tensors": 56
+  },
+  "dynamic_fp32": {
+    "forward_check_passed": true,
+    "gradient_relative_error": 0.0022752088136519613,
+    "loss_relative_error": 0.001968735800927176,
+    "max_logprob_error": 0.0006859302520751953,
+    "trainable_tensors": 56
+  },
+  "full_bf16": {
+    "forward_check_passed": true,
+    "gradient_relative_error": 0.009763579564709099,
+    "loss_relative_error": 2.3172455968970937e-07,
+    "max_logprob_error": 0.0,
+    "trainable_tensors": 56
+  },
+  "static_fp32": {
+    "forward_check_passed": true,
+    "gradient_relative_error": 7.4976516653983e-07,
+    "loss_relative_error": 9.443157876687287e-07,
+    "max_logprob_error": 1.1920928955078125e-07,
+    "trainable_tensors": 56
+  }
+}

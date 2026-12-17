@@ -1,0 +1,13 @@
+# Local reference stack. CPU-only builds of torch are sufficient.
+# Install in a fresh Python 3.12 environment without vLLM.
+torch==2.8.0
+transformers==4.57.1
+tokenizers==0.22.2
+trl==0.29.1
+peft==0.17.1
+accelerate==1.11.0
+datasets==4.3.0
+pyarrow==22.0.0
+numpy==1.26.4
+huggingface-hub==0.36.2
+safetensors==0.8.0

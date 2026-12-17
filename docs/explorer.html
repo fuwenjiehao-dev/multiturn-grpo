@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Explore a group of eight · BFCL reward audit</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#142e40;--teal:#00685e;--clay:#a34018;--line:#c9d6da;--page:#f5f7f5}
+body {background:var(--page);color:var(--ink);margin:0;font:16px/1.52 system-ui,sans-serif}
+main {max-width:970px;margin:auto;padding:3.6vw 22px}
+header {border-top:4px solid var(--ink);padding-top:13px;display:flex;justify-content:space-between}
+small,header {font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
+h1 {font:normal clamp(32px,5vw,51px)/1.08 Georgia,serif;margin:32px 0 12px;letter-spacing:-.025em}
+p {max-width:74ch;margin:12px 0 20px}
+nav {display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+button {color:inherit;cursor:pointer;border:1px solid var(--line);background:white;font:inherit;border-radius:5px;padding:.48em .75em}
+button[aria-pressed=true] {background:var(--teal);border-color:var(--teal);color:white}
+nav button {font-size:14px}
+nav button[aria-pressed=true] {background:var(--ink);border-color:var(--ink)}
+button:hover {box-shadow:0 0 0 2px #76b1ab}
+button:focus-visible {outline:3px solid #bd6500;outline-offset:2px}
+section {padding:22px 24px 16px;background:white;border:1px solid var(--line)}
+.grid {display:grid;grid-template-columns:100px repeat(8,minmax(0,1fr));align-items:center;gap:9px 8px}
+.grid span {display:block;text-align:center;font:14px Consolas,monospace}
+.grid strong {font-size:14px;font-weight:600}
+.grid button {font:bold 17px Consolas,monospace;padding:10px 0}
+svg {display:block;width:100%;height:118px}
+.grid .val {font-weight:bold}
+#stats {margin:20px 0 6px;padding-top:16px;border-top:1px solid var(--line);font-size:18px;font-weight:600}
+#meaning {margin-bottom:0}
+code {font-size:14px;overflow-wrap:anywhere}
+footer {color:#435d69;margin-top:18px;font-size:14px}
+@media (max-width:620px) {
+ main {padding:17px 9px}header {font-size:10px}section {padding:14px 8px}.grid {grid-template-columns:49px repeat(8,minmax(0,1fr));gap:7px 3px}
+ .grid span {font-size:10px}.grid strong {font-size:12px}.grid button {font-size:14px}nav button {padding:.45em}
+}
+</style>
+<main>
+<header><b>BFCL · Reward audit</b><span>Offline experiment / 01</span></header>
+<h1>When does a score change matter?</h1>
+<p>These eight answers share one prompt. Click a score to toggle pass (1) or fail (0). Watch what happens to the advantage of answers you left alone.</p>
+<nav aria-label="Examples"></nav>
+<section>
+<div id="group" class="grid"></div>
+<div role="status" aria-live="polite"><div id="stats"></div><p id="meaning"></p></div>
+</section>
+<footer>
+<p>Bars show the change in standardized advantage, after minus before, on a fixed scale from −5 to +5. Each row uses its own sample standard deviation plus 0.0001. The first four examples match observed counts in the official arm. Column order is illustrative. The swap is synthetic.</p>
+<small>Try the same group in the CLI</small>
+<p>Save these two lines as <code>pair.csv</code> and run <code>python -m reward_audit audit pair.csv --details</code>.</p>
+<code>arm,group,item,before,after<br><span id="csv"></span></code>
+</footer>
+</main>
+<script>
+const cases=[
+  ["All scores flipped","11111111","00000000"],
+  ["One pass kept","11111111","00100000"],
+  ["Contrast removed","10100100","00000000"],
+  ["Passes split","01010010","01000000"],
+  ["Swap two answers","11000000","10100000"]
+];
+const grid=document.querySelector("#group"), nav=document.querySelector("nav");
+const range=[0,1,2,3,4,5,6,7];
+let scores;
+function make(type, label, parent=grid) {
+  const node=document.createElement(type);node.textContent=label;parent.appendChild(node);return node;
+}
+function load(index) {
+  scores=cases[index].slice(1).map(s=>Array.from(s,Number));update();
+}
+function normalize(row) {
+  const mean=row.reduce((x,y)=>x+y)/row.length;
+  const std=Math.sqrt(row.reduce((v,x)=>v+(x-mean)**2,0)/(row.length-1));
+  return row.map(x=>(x-mean)/(std+0.0001));
+}
+cases.forEach(([name],i)=>make("button",name,nav).onclick=()=>load(i));
+make("strong","Answer");range.forEach(i=>make("span",String(i+1)));
+const buttons=["Before","After"].map((label,r)=>{
+  make("strong",label);
+  return range.map(i=>{
+    const b=make("button","");
+    b.onclick=()=>{scores[r][i]=1-scores[r][i];update()};
+    return b;
+  });
+});
+make("strong","ΔA");
+const charts=range.map(()=>make("div",""));
+make("strong","Change");
+const vals=range.map(()=>make("span",""));
+function update(){
+  const [x,y]=scores, a=normalize(x), b=normalize(y);
+  Array.from(nav.children).forEach((n,i)=>n.setAttribute("aria-pressed",String(
+    cases[i][1]===x.join("") && cases[i][2]===y.join(""))));
+  let edits=0, shifts=0, indirect=0;
+  range.forEach(i=>{
+    for (const row of [0,1]){
+      const btn=buttons[row][i], v=scores[row][i];
+      btn.textContent=v;btn.setAttribute("aria-pressed",v?"true":"false");
+      btn.setAttribute("aria-label",(row?"After":"Before")+", answer "+(i+1)+", "+(v?"pass":"fail"));
+    }
+    const d=b[i]-a[i], moved=Math.abs(d)>1e-9, same=x[i]===y[i];
+    edits+=Number(!same);shifts+=Number(moved);indirect+=Number(moved&&same);
+    const color=d<0?"#a34018":"#00685e";
+    const h=Math.abs(d)*11, top=d>0?59-h:59;
+    charts[i].innerHTML='<svg aria-hidden="true" viewBox="0 0 60 118" preserveAspectRatio="none">'+
+      '<path d="M0 59H60" stroke="#96a7ac"/><rect x="12" y="'+top+'" width="36" height="'+h+'" fill="'+color+'"/></svg>';
+    vals[i].className="val";vals[i].style.color=moved?color:"#455e6b";
+    vals[i].textContent=(d>0?"+":"")+d.toFixed(2);
+    vals[i].title="Before "+a[i].toFixed(4)+", after "+b[i].toFixed(4);
+  });
+  document.querySelector("#stats").textContent="Scores changed: "+edits+"/8   ·   Advantages changed: "+shifts+"/8";
+  const message=!edits?"Both score vectors agree. Change one bit to break the tie.":
+    !shifts?"Both rows are constant. Subtracting the group mean sends all eight advantages to zero.":
+    new Set(y).size===1?"The second row is constant. Its scores no longer distinguish any two answers.":
+    new Set(x).size===1?"The first row gave every answer zero advantage. The second creates a distinction.":
+    x.reduce((p,q)=>p+q)===y.reduce((p,q)=>p+q)?"Pass totals match, but different answers pass. Pairing preserves this information.":
+    "Both rows distinguish answers. Changing the pass count changes the normalization for all eight.";
+  document.querySelector("#meaning").textContent=message+(indirect?" Unedited scores with a changed advantage: "+indirect+".":"");
+  document.querySelector("#csv").textContent="trial,1,x,"+x.join("")+","+y.join("");
+}
+load(1);
+</script>
+</html>

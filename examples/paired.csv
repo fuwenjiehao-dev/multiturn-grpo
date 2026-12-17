@@ -1,0 +1,6 @@
+arm,group,item,before,after
+trial,1,x,11111111,00000000
+trial,2,y,10100100,00000000
+trial,3,z,11111111,00100000
+trial,4,z,01010010,01000000
+alternate,1,x,1100,1010
